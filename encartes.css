@@ -1,0 +1,26 @@
+#panel-encarte{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+#panel-encarte.hidden,.template-picker.hidden{display:none}
+.enc-side,.enc-main{background:rgba(12,32,24,.88);border:1px solid rgba(90,220,150,.16);border-radius:14px;padding:14px;color:#e8fff2;min-width:0}
+.enc-side{max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:10px}
+.enc-side details{border:1px solid rgba(90,220,150,.18);border-radius:10px;margin-bottom:10px;padding:0 10px}
+.enc-side summary{cursor:pointer;padding:11px 0;font-weight:700;font-size:13px}
+.enc-side details>div{padding-bottom:12px;display:flex;flex-direction:column;gap:8px}
+#panel-encarte input,#panel-encarte select,#panel-encarte textarea{background:#06140e;color:#e8fff2;border:1px solid rgba(90,220,150,.28);border-radius:7px;padding:7px 8px;font:inherit;font-size:13px;min-width:0;width:100%;box-sizing:border-box}
+#panel-encarte input[type=color]{padding:2px;height:32px}
+#panel-encarte input[type=range]{padding:0}
+#panel-encarte label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#a9cbb9}
+.enc-btn{background:#123525;color:#e8fff2;border:1px solid rgba(90,220,150,.3);border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.enc-btn:hover{background:#1a4a34}.enc-btn.go{background:#2ee884;color:#062014}.enc-btn:disabled{opacity:.4;cursor:default}
+.enc-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.enc-row>*{flex:1}
+.enc-two{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.enc-prod{border:1px solid rgba(90,220,150,.18);border-radius:9px;padding:7px;display:flex;flex-direction:column;gap:5px}
+.enc-prod.sel{border-color:#2ee884;background:rgba(46,232,132,.08)}
+.enc-grid3{display:grid;grid-template-columns:1fr 70px 52px;gap:5px}
+.enc-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#panel-encarte .enc-bar select{width:auto}
+.enc-stage{overflow:auto;max-height:calc(100vh - 230px);min-height:420px;background:#050f0a;border-radius:10px;padding:14px}
+#encCanvas{display:block;margin:0 auto;box-shadow:0 8px 30px #0008;touch-action:none}
+.enc-msg{font-size:12px;color:#8fe8b8;min-height:16px;margin-top:8px}
+@media(max-width:900px){#panel-encarte{grid-template-columns:minmax(0,1fr)}.enc-main{order:-1}.enc-side{max-height:none;position:static}.enc-stage{max-height:70vh;min-height:0}}
+@media(max-width:520px){.topbar .tabs{display:flex;flex-wrap:nowrap}.topbar .tabs .tab{flex:1;padding-left:6px;padding-right:6px;font-size:11px}}

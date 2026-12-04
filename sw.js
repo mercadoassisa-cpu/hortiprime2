@@ -1,6 +1,6 @@
 // Service worker simples: network-first para o HTML, cache-first para os ícones.
-const CACHE = 'hortifruti-prime-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'hortifruti-prime-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './apple-touch-icon.png', './encartes.css', './encartes-assets.js', './encartes.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
