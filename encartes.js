@@ -19,16 +19,26 @@ var CARD = {
 };
 var PARTS = ['name', 'photo', 'rs', 'int', 'comma', 'cents', 'unit'];
 var PART_LABEL = { name: 'Nome', photo: 'Foto', rs: 'R$', int: 'Reais', comma: 'Vírgula', cents: 'Centavos', unit: 'Unidade' };
+/* etiquetas natalinas: mesmas medidas de corpo, com a arte (chapéu) ultrapassando as bordas */
+CARD.An = Object.assign({}, CARD.A, { art: [-3, -23, 259, 377], nameMax: 168,
+  name: [48, 28, 126, 31, 'TOMATE'], rs: [16, 281, 46, 37, 'R$'], int: [64, 256, 95, 83, '14'], comma: [150, 321, 14, 25, ','],
+  cents: [160, 255, 58, 44, '99'], unit: [168, 305, 42, 31, 'KG'] });
+CARD.Bn = Object.assign({}, CARD.B, { art: [1, -7, 343, 468], nameMax: 220, photo: [47, 128, 257, 192],
+  name: [77, 56, 219, 30, 'BANANA PRATA'], rs: [50, 375, 52, 42, 'R$'], int: [109, 348, 65, 96, '5'], comma: [167, 422, 15, 27, ','],
+  cents: [189, 346, 66, 50, '99'], unit: [200, 404, 48, 35, 'KG'] });
+function geom(c) { var t = project.theme; if (t.set !== 'natal') return CARD[c.v]; var C = CARD[c.v + 'n']; return c.v === 'B' && t.artB ? Object.assign({}, C, { art: t.artB }) : C; }
+var MODEL_X = { classico: [14, 366, 718], natal: [14, 356, 693] };
 var FONTS = ['ShowcardGothic', 'TitanOne', 'Arial', 'Impact', 'Georgia', 'Verdana'];
 
 var BASE_THEME = { name: 'Hortifruti', bg: 'b:bg', cardA: 'b:cardA', cardB: 'b:cardB', hue: null, sat: 1, val: 1,
   nameFont: 'ShowcardGothic', nameColor: '#032a00', nameStroke: '#ffffff',
-  priceFont: 'TitanOne', priceColor: '#fdf817', priceStroke: '#000000', strokeW: 2 };
+  priceFont: 'TitanOne', priceColor: '#fdf817', priceColorB: '#ffffff', priceStroke: '#000000', strokeW: 2 };
 function theme(o) { return Object.assign(clone(BASE_THEME), o); }
 var THEMES = [ theme({}),
   theme({ name: 'Fim de semana (azul)', hue: 212, nameColor: '#04204a' }),
   theme({ name: 'Açougue (vermelho)', hue: 356, nameColor: '#4a0505' }),
-  theme({ name: 'Natal (verde escuro)', hue: 145, val: 0.65, nameColor: '#7a0b0b' }),
+  theme({ name: 'Natal', set: 'natal', bg: 'b:natalBg', cardA: 'b:natalA', cardB: 'b:natalB' }),
+  theme({ name: 'Natal com azevinho', set: 'natal', bg: 'b:natalBg', cardA: 'b:natalA', cardB: 'b:natalC', artB: window.ENC_HOLLY }),
   theme({ name: 'Ofertas roxas', hue: 280, nameColor: '#2a0845' }),
   theme({ name: 'Black Friday', hue: 120, sat: 0.05, val: 0.32, nameColor: '#111111' }) ];
 var customThemes = [];
@@ -41,13 +51,14 @@ var cv, cx;
 function newCard(v, x, y, name, price, photo) {
   return { id: uid(), type: 'card', v: v, x: x, y: y, w: CARD[v].w, h: CARD[v].h, rot: 0, name: name, price: price, unit: 'KG', photo: photo, parts: {} };
 }
-function modelProject() {
+function modelProject(natal) {
+  var th = clone(natal ? THEMES.filter(function (t) { return t.name === 'Natal'; })[0] : THEMES[0]);
   var els = [16, 275, 536, 795].map(function (x) { return newCard('A', x, 558, 'TOMATE', '14,99', 'b:tomate'); })
-    .concat([14, 366, 718].map(function (x) { return newCard('B', x, 919, 'BANANA PRATA', '5,99', 'b:banana'); }));
+    .concat(MODEL_X[natal ? 'natal' : 'classico'].map(function (x) { return newCard('B', x, 919, 'BANANA PRATA', '5,99', 'b:banana'); }));
   /* posição da foto do tomate igual à do modelo */
   els.slice(0, 4).forEach(function (c) { c.parts.photo = { dx: 2, dy: -1, s: 0.953 }; });
   els.push({ id: uid(), type: 'image', src: 'b:logo', x: 360, y: 1389, w: 335, h: 93, rot: 0, role: 'logo' });
-  return { id: uid(), name: 'Encarte Hortifruti', theme: clone(THEMES[0]), pages: [{ els: els }] };
+  return { id: uid(), name: natal ? 'Encarte de Natal' : 'Encarte Hortifruti', theme: th, pages: [{ els: els }] };
 }
 function els() { return project.pages[page].els; }
 function selected() { return els().filter(function (e) { return e.id === sel; })[0] || null; }
@@ -127,7 +138,7 @@ function paintText(g, s, left, color, stroke, sw) {
 }
 /* devolve as caixas de cada parte do cartão, em coordenadas do cartão */
 function layout(c) {
-  var C = CARD[c.v], t = project.theme, out = {};
+  var C = geom(c), t = project.theme, out = {};
   var nm = shape(C.name, String(c.name || '').toUpperCase(), t.nameFont);
   var squeeze = Math.max(0.78, Math.min(1, C.nameMax / (nm.w || 1))); nm.sx *= squeeze; nm.w *= squeeze;
   var k = Math.min(1, C.nameMax / (nm.w || 1)), cxn = C.name[0] + C.name[2] / 2;
@@ -163,9 +174,9 @@ function layout(c) {
   return out;
 }
 function drawCard(g, c) {
-  var C = CARD[c.v], t = project.theme, art = themed(c.v === 'A' ? t.cardA : t.cardB);
+  var C = geom(c), t = project.theme, art = themed(c.v === 'A' ? t.cardA : t.cardB), ab = C.art || [0, 0, C.w, C.h];
   g.scale(c.w / C.w, c.h / C.h);
-  if (art) g.drawImage(art, 0, 0, C.w, C.h);
+  if (art) g.drawImage(art, ab[0], ab[1], ab[2], ab[3]);
   var L = layout(c);
   PARTS.forEach(function (key) {
     var o = L[key]; if (!o) return;
@@ -176,7 +187,7 @@ function drawCard(g, c) {
     }
     var isName = key === 'name';
     g.save(); g.translate(o.x, o.y); g.scale(o.k, o.k); g.translate(0, -o.s.y);
-    paintText(g, o.s, 0, isName ? t.nameColor : t.priceColor, isName ? t.nameStroke : t.priceStroke, t.strokeW);
+    paintText(g, o.s, 0, isName ? t.nameColor : c.v === 'B' ? t.priceColorB : t.priceColor, isName ? t.nameStroke : t.priceStroke, t.strokeW);
     g.restore();
   });
 }
@@ -350,7 +361,7 @@ function saveNow() {
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
 function openRecord(r) {
-  Object.assign(assets, r.assets || {}); project = r.project; page = 0; sel = part = null; undoStack = []; redoStack = []; lastSnap = JSON.stringify(project);
+  Object.assign(assets, r.assets || {}); project = r.project; if (!project.theme.priceColorB) project.theme.priceColorB = '#ffffff'; page = 0; sel = part = null; undoStack = []; redoStack = []; lastSnap = JSON.stringify(project);
   loadAll(); refresh();
 }
 function listSaved() {
@@ -394,7 +405,7 @@ function arrange(kind, cards) {
       var v, x, y, w, h;
       if (kind === 'modelo') {
         v = i < 4 ? 'A' : 'B'; w = CARD[v].w; h = CARD[v].h;
-        x = i < 4 ? [16, 275, 536, 795][i] : [14, 366, 718][i - 4]; y = i < 4 ? 558 : 919;
+        x = i < 4 ? [16, 275, 536, 795][i] : MODEL_X[project.theme.set === 'natal' ? 'natal' : 'classico'][i - 4]; y = i < 4 ? 558 : 919;
       } else {
         var cols = +kind[0], rows = +kind[2], aw = 1031, ah = 822, cw = aw / cols, ch = ah / rows, row = Math.floor(i / cols);
         v = row % 2 ? 'B' : 'A';
@@ -423,7 +434,7 @@ function importList(text) {
     c.unit = (p[2] || 'KG').toUpperCase(); found.push(c);
   });
   if (!found.length) { msg('Nenhum produto reconhecido. Use: NOME | PREÇO | UNIDADE'); return; }
-  arrange($('encGrid').value, found); commit();
+  arrange($('encGrid').value, found); found.forEach(function (c) { c.parts = clone((project.adj || {})[c.v] || {}); }); commit();
   msg(found.length + ' produto(s) em ' + project.pages.length + ' página(s).' + (skipped ? ' ' + skipped + ' linha(s) ignorada(s).' : ''));
 }
 
@@ -544,7 +555,7 @@ function renderThemeFields() {
         var k = Math.min(380 / w, 95 / ht); Object.assign(l, { src: id, w: w * k, h: ht * k, x: (W - w * k) / 2, y: 1436 - ht * k / 2 }); }); commit(); }); }); })]),
     h('div', { className: 'enc-two' }, [field('Fonte do nome', t, 'nameFont', 'select', fontOpts), field('Fonte do preço', t, 'priceFont', 'select', fontOpts),
       field('Cor do nome', t, 'nameColor', 'color'), field('Traçado do nome', t, 'nameStroke', 'color'),
-      field('Cor do preço', t, 'priceColor', 'color'), field('Traçado do preço', t, 'priceStroke', 'color'),
+      field('Preço: etiqueta 1', t, 'priceColor', 'color'), field('Preço: etiqueta 2', t, 'priceColorB', 'color'), field('Traçado do preço', t, 'priceStroke', 'color'),
       field('Espessura do traçado', t, 'strokeW', 'number', { min: 0, max: 12, step: 0.5 })]),
     field('Nome do tema', t, 'name'),
     btn('Salvar como meu tema', function () {
@@ -558,7 +569,7 @@ function renderThemeFields() {
 function refresh() {
   if (!started) return;
   var active = document.activeElement;
-  renderProps(); renderProducts(); renderThemeFields(); listThemes();
+  renderProps(); syncAdjust(); renderProducts(); renderThemeFields(); listThemes();
   $('encName').value = project.name;
   var ps = $('encPage'); ps.innerHTML = ''; project.pages.forEach(function (_, i) { ps.add(new Option('Página ' + (i + 1) + ' de ' + project.pages.length, i, false, i === page)); });
   $('encUndo').disabled = !undoStack.length; $('encRedo').disabled = !redoStack.length;
@@ -566,16 +577,81 @@ function refresh() {
   draw();
 }
 
+/* ---------- ajustes por configurações (sem arrastar) ---------- */
+var ADJ = ['name', 'int', 'comma', 'cents', 'unit', 'rs', 'photo'];
+var ADJ_LABEL = { name: 'Nome', int: 'Preço principal (reais)', comma: 'Vírgula', cents: 'Centavos', unit: 'KG / unidade', rs: 'R$', photo: 'Foto' };
+var ADJ_FIELDS = [['dx', '↔ Horizontal', 1, -400, 400], ['dy', '↕ Vertical', 1, -400, 400], ['s', 'Tamanho %', 2, 20, 300]];
+var adjTarget = 'sel';
+function adjCards() {
+  if (adjTarget === 'sel') { var e = selected(); return e && e.type === 'card' ? [e] : []; }
+  return allCards().filter(function (c) { return adjTarget === 'all' || c.v === adjTarget; });
+}
+function adjRead(c, key, f) { var a = (c && c.parts[key]) || { dx: 0, dy: 0, s: 1 }; return Math.round(f === 's' ? a.s * 100 : a[f]); }
+/* o ajuste feito em grupo fica guardado para os produtos criados depois */
+function adjRemember(v, key, f, val) {
+  project.adj = project.adj || {}; var t = project.adj[v] = project.adj[v] || {};
+  if (f === null) { delete t[key]; return; }
+  t[key] = t[key] || { dx: 0, dy: 0, s: 1 }; t[key][f] = val;
+}
+function adjSet(key, f, shown) {
+  var list = adjCards();
+  if (!list.length) { msg('Clique em um produto no encarte ou escolha um grupo em "Aplicar em".'); return false; }
+  var val = f === 's' ? Math.max(20, Math.min(300, shown)) / 100 : Math.max(-400, Math.min(400, shown));
+  list.forEach(function (c) { var a = Object.assign({ dx: 0, dy: 0, s: 1 }, c.parts[key]); a[f] = val; c.parts[key] = a; });
+  if (adjTarget !== 'sel') (adjTarget === 'all' ? ['A', 'B'] : [adjTarget]).forEach(function (v) { adjRemember(v, key, f, val); });
+  draw(); return true;
+}
+function adjReset(keys) {
+  var list = adjCards(); if (!list.length) return msg('Escolha um produto ou um grupo.');
+  keys.forEach(function (key) {
+    list.forEach(function (c) { delete c.parts[key]; });
+    if (adjTarget !== 'sel') (adjTarget === 'all' ? ['A', 'B'] : [adjTarget]).forEach(function (v) { adjRemember(v, key, null); });
+  });
+  commit();
+}
+function buildAdjust() {
+  var root = $('encAdjust'), target = h('select', { id: 'encAdjTarget' });
+  [['sel', 'Somente o produto selecionado'], ['A', 'Todas as etiquetas amarelas (de cima)'], ['B', 'Todas as etiquetas verdes (de baixo)'], ['all', 'Todos os produtos']].forEach(function (o) { target.add(new Option(o[1], o[0])); });
+  target.onchange = function () { adjTarget = target.value; syncAdjust(); };
+  root.append(h('label', {}, ['Aplicar em', target]), h('div', { id: 'encAdjInfo', className: 'enc-hint' }));
+  ADJ.forEach(function (key) {
+    var box = h('div', { className: 'enc-prod' }, [h('div', { className: 'enc-row' }, [h('strong', { textContent: ADJ_LABEL[key] }), btn('Restaurar', function () { adjReset([key]); }, 'enc-mini')])]);
+    ADJ_FIELDS.forEach(function (d) {
+      var f = d[0], input = h('input', { type: 'number', id: 'adj-' + key + '-' + f, step: 1, min: d[3], max: d[4] });
+      input.setAttribute('aria-label', ADJ_LABEL[key] + ' ' + d[1]);
+      var bump = function (n) { var c = adjCards()[0]; if (adjSet(key, f, adjRead(c, key, f) + n)) commit(); };
+      input.oninput = function () { if (input.value !== '' && input.value !== '-' && (f !== 's' || +input.value >= 20)) adjSet(key, f, +input.value); };
+      input.onchange = function () { if (input.value !== '') adjSet(key, f, +input.value); commit(); };
+      input.onfocus = function () { var e = selected(); if (e && e.type === 'card') { part = key; draw(); } };
+      var minus = btn('−', function () { bump(-d[2]); }), plus = btn('+', function () { bump(d[2]); });
+      minus.id = 'adj-' + key + '-' + f + '-menos'; plus.id = 'adj-' + key + '-' + f + '-mais';
+      box.append(h('div', { className: 'enc-step' }, [h('span', { textContent: d[1] }), minus, input, plus]));
+    });
+    root.append(box);
+  });
+  root.append(btn('Restaurar tudo', function () { adjReset(ADJ); }));
+}
+function syncAdjust() {
+  var list = adjCards(), c = list[0];
+  $('encAdjInfo').textContent = !c ? 'Clique em um produto no encarte, ou escolha um grupo acima.' : adjTarget === 'sel' ? 'Ajustando: ' + c.name : 'Ajustando ' + list.length + ' produto(s).';
+  ADJ.forEach(function (key) { ADJ_FIELDS.forEach(function (d) {
+    var id = 'adj-' + key + '-' + d[0], i = $(id);
+    if (document.activeElement !== i) i.value = c ? adjRead(c, key, d[0]) : '';
+    i.disabled = $(id + '-menos').disabled = $(id + '-mais').disabled = !c;
+  }); });
+}
+
 /* ---------- montagem ---------- */
 var HTML = '<aside class="enc-side">' +
  '<details open><summary>Item selecionado</summary><div id="encProps"></div></details>' +
+ '<details open><summary>Ajustar nome e preço</summary><div id="encAdjust"></div></details>' +
  '<details open><summary>Produtos desta página</summary><div><div id="encProducts" style="display:flex;flex-direction:column;gap:7px"></div><button type="button" class="enc-btn go" id="encAddCard">+ Adicionar produto</button></div></details>' +
  '<details><summary>Lista de produtos e disposição</summary><div><textarea id="encList" rows="6" placeholder="TOMATE | 14,99 | KG&#10;BANANA PRATA | 5,99 | KG"></textarea>' +
  '<label>Disposição<select id="encGrid"><option value="modelo">Modelo (4 em cima + 3 embaixo)</option><option value="2x2">2 x 2</option><option value="3x2">3 x 2</option><option value="3x3">3 x 3</option><option value="4x3">4 x 3</option><option value="4x4">4 x 4</option></select></label>' +
  '<div class="enc-row"><button type="button" class="enc-btn go" id="encImport">Gerar da lista</button><button type="button" class="enc-btn" id="encCsv">Abrir CSV</button><button type="button" class="enc-btn" id="encArrange">Só reorganizar</button></div></div></details>' +
  '<details><summary>Tema</summary><div><label>Tema<select id="encTheme"></select></label><div id="encThemeFields" style="display:flex;flex-direction:column;gap:8px"></div></div></details>' +
  '<details><summary>Meus encartes</summary><div><label>Nome deste encarte<input id="encName"></label><label>Salvos neste navegador<select id="encSaved"></select></label>' +
- '<div class="enc-row"><button type="button" class="enc-btn" id="encOpen">Abrir</button><button type="button" class="enc-btn" id="encNew">Novo (modelo)</button><button type="button" class="enc-btn" id="encCopy">Salvar cópia</button><button type="button" class="enc-btn" id="encDel">Apagar</button></div>' +
+ '<div class="enc-row"><button type="button" class="enc-btn" id="encOpen">Abrir</button><button type="button" class="enc-btn" id="encNew">Novo (modelo)</button><button type="button" class="enc-btn go" id="encNewNatal">Novo de Natal</button><button type="button" class="enc-btn" id="encCopy">Salvar cópia</button><button type="button" class="enc-btn" id="encDel">Apagar</button></div>' +
  '<div class="enc-row"><button type="button" class="enc-btn" id="encExpProj">Exportar projeto</button><button type="button" class="enc-btn" id="encImpProj">Importar projeto</button></div></div></details>' +
  '</aside><section class="enc-main"><div class="enc-bar">' +
  '<button type="button" class="enc-btn" id="encUndo">↶ Desfazer</button><button type="button" class="enc-btn" id="encRedo">↷ Refazer</button>' +
@@ -604,7 +680,7 @@ function wire() {
   ['png', 'jpg', 'pdf', 'zip'].forEach(function (k) { on('enc' + k[0].toUpperCase() + k.slice(1), function () { exportAs(k); }); });
   on('encAddCard', function () {
     var n = els().filter(function (e) { return e.type === 'card'; }).length, c = newCard('A', 405 + (n % 5) * 15, 700 + (n % 5) * 15, 'PRODUTO', '0,00', null);
-    add(c); msg('Produto adicionado. Arraste-o ou use "Só reorganizar" para encaixar na grade.');
+    c.parts = clone((project.adj || {}).A || {}); add(c); msg('Produto adicionado. Arraste-o ou use "Só reorganizar" para encaixar na grade.');
   });
   on('encImport', function () { importList($('encList').value); });
   on('encCsv', function () { pick('.csv,.txt', function (f) { f.text().then(function (t) { $('encList').value = t; importList(t); }); }); });
@@ -612,10 +688,16 @@ function wire() {
   $('encTheme').onchange = function () {
     var i = +this.value, c = customThemes[i - THEMES.length];
     if (c) Object.assign(assets, c.assets);
-    project.theme = clone(c ? c.theme : THEMES[i]); loadAll(); commit();
+    var from = MODEL_X[project.theme.set === 'natal' ? 'natal' : 'classico'];
+    project.theme = Object.assign(clone(BASE_THEME), clone(c ? c.theme : THEMES[i]));
+    var to = MODEL_X[project.theme.set === 'natal' ? 'natal' : 'classico'];
+    /* etiquetas que estão na posição do modelo acompanham o modelo do novo tema */
+    allCards().forEach(function (k) { var j = from.indexOf(k.x); if (k.v === 'B' && k.y === 919 && j >= 0) k.x = to[j]; });
+    loadAll(); commit();
   };
   $('encName').onchange = function () { project.name = this.value.trim() || 'Encarte'; commit(); };
   on('encOpen', function () { var id = $('encSaved').value; (saveTimer ? saveNow() : Promise.resolve()).then(function () { return store('projects', 'get', id); }).then(function (r) { if (r) { openRecord(r); saveNow(); msg('Encarte aberto.'); } }); });
+  on('encNewNatal', function () { (saveTimer ? saveNow() : Promise.resolve()).then(function () { openRecord({ project: modelProject(true) }); saveNow(); }); });
   on('encNew', function () { (saveTimer ? saveNow() : Promise.resolve()).then(function () { openRecord({ project: modelProject() }); saveNow(); }); });
   on('encCopy', function () { saveNow().then(function () { project.id = uid(); project.name += ' (cópia)'; commit(); saveNow(); }); });
   on('encDel', function () { var id = $('encSaved').value; if (!id || !confirm('Apagar este encarte salvo?')) return; clearTimeout(saveTimer); saveTimer = null; store('projects', 'delete', id).then(function () { if (id === project.id) openRecord({ project: modelProject() }); listSaved(); }); });
@@ -640,8 +722,8 @@ function wire() {
 }
 function start() {
   if (started) { draw(); return; }
-  started = true; project = modelProject(); lastSnap = JSON.stringify(project);
-  $('panel-encarte').innerHTML = HTML; wire(); refresh();
+  project = modelProject(); lastSnap = JSON.stringify(project);
+  $('panel-encarte').innerHTML = HTML; buildAdjust(); started = true; wire(); refresh();
   var last; try { last = localStorage.getItem('hp_encarte_atual'); } catch (e) {}
   Promise.all([store('themes', 'getAll'), last ? store('projects', 'get', last) : null]).then(function (r) {
     customThemes = r[0] || []; if (r[1]) openRecord(r[1]); else refresh(); return listSaved();
