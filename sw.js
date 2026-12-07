@@ -1,31 +1,3 @@
-// Service worker simples: network-first para o HTML, cache-first para os ícones.
-const CACHE = 'hortifruti-prime-v5';
-const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './apple-touch-icon.png', './encartes.css', './encartes-assets.js', './encartes.js'];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-  e.respondWith(caches.match(req).then((r) => r || fetch(req)));
-});
+if(!self.define){let e,c={};const i=(i,n)=>(i=new URL(i+".js",n).href,c[i]||new Promise(c=>{if("document"in self){const e=document.createElement("script");e.src=i,e.onload=c,document.head.appendChild(e)}else e=i,importScripts(i),c()}).then(()=>{let e=c[i];if(!e)throw new Error(`Module ${i} didn’t register its module`);return e}));self.define=(n,s)=>{const o=e||("document"in self?document.currentScript.src:"")||location.href;if(c[o])return;let r={};const f=e=>i(e,o),a={module:{uri:o},exports:r,require:f};c[o]=Promise.all(n.map(e=>a[e]||f(e))).then(e=>(s(...e),r))}}define(["./workbox-122b4a4c"],function(e){"use strict";self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"offline-register.js",revision:"07155abb3e6d1a1832e89dc930429a7c"},{url:"manifest.json",revision:"2c2fd2cc1d4f589fcaff8c26eaa5e80b"},{url:"catalog-assets.js",revision:"b87e38a6f2a9f014977c087c53ecc223"},{url:"index.html",revision:"fedf6eed09ff8ccb1d8067c1537180a0"},{url:"studio.js",revision:"96c1d21b14c3c7813714c203f924d6e0"},{url:"encartes.css",revision:"42d516356e57da69ea7ff9f5ea3f0ee7"},{url:"studio.css",revision:"2c6cb911aa4369ef0fe826a2152fbddc"},{url:"apple-touch-icon.png",revision:"ce7909952f97b9f59edc3eb07fcf052d"},{url:"encartes-assets.js",revision:"e27d2cbdf8d38effe6cb5742b1763f3c"},{url:"encartes.js",revision:"89e278d78fc23362c0fdc9a526fa0518"},{url:"icons/icon-maskable-512.png",revision:"3c3685c2720a381714e3068d8b3a9b4e"},{url:"icons/icon-512.png",revision:"9e724cdfa9b520af587bba2bae191ed5"},{url:"icons/icon-192.png",revision:"139b701e316932c156938943d941d47e"},{url:"icons/icon-1024.png",revision:"58110302fa67c94a8b614dbcca0423b2"},{url:"icons/favicon-32.png",revision:"019d5ecbc40304172f17a0e1c14fda57"},{url:"icons/favicon-16.png",revision:"71a23a46ad884433a8fc09f0387c57c2"},{url:"icons/apple-touch-icon.png",revision:"ce7909952f97b9f59edc3eb07fcf052d"},{url:"icons/apple-touch-icon-167.png",revision:"73d93859606d4f282b1b6e7be4b101f0"},{url:"icons/apple-touch-icon-152.png",revision:"6cf683461c2f11caa8ffd5ea6bb72732"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(({request:e,url:c})=>"navigate"===e.mode&&!c.pathname.startsWith("/~oauth"),new e.NetworkFirst,"GET")});
+//# sourceMappingURL=sw.js.map
+//# sourceMappingURL=sw.js.map

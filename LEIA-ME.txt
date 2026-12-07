@@ -1,0 +1,23 @@
+HORTIFRUTI PRIME — STUDIO DE CARTAZES
+
+O QUE MUDOU
+Catálogo cinematográfico escuro com destaque vermelho ou verde, busca, favoritos, retomada dos cartazes, carrosséis de templates reais e navegação inferior no celular.
+Os editores originais, seus IDs, fontes base64, templates, logo, ajustes, importação CSV, lotes, PNG, JPG, PDF e ZIP foram mantidos.
+
+COMO USAR
+Extraia todos os arquivos na mesma pasta. Para uso direto no computador, abra index.html. Para instalação como aplicativo e funcionamento offline completo, hospede toda a pasta em HTTPS, abra o endereço uma vez conectado e aguarde o carregamento. Depois use a opção Instalar aplicativo do navegador. No iPhone, abra no Safari e use Compartilhar > Adicionar à Tela de Início.
+
+SEM CONEXÃO
+Os arquivos, imagens e fontes são locais; nenhuma fonte remota é necessária. O funcionamento offline foi testado com abertura, retomada e exportação PNG. O navegador precisa concluir o primeiro carregamento conectado antes do uso offline. A prévia do Lovable não instala o serviço offline.
+
+SEUS DADOS
+Favoritos, cartazes recentes e configurações são salvos no navegador. Os encartes e temas continuam salvos no IndexedDB original. Não há login nem compartilhamento entre dispositivos. Use Exportar projeto no editor para guardar cópias dos encartes. Limpar os dados do navegador remove os dados locais.
+
+ARQUIVOS
+index.html: estrutura, cartazes, fontes e imagens originais incorporadas.
+studio.css / studio.js: catálogo e interface.
+catalog-assets.js: miniaturas geradas pelos editores originais.
+encartes.js / encartes.css / encartes-assets.js: editores de encarte, Story e Feed.
+manifest.json / offline-register.js / sw.js / workbox-*.js / icons/: instalação e cache offline.
+
+As medidas originais permanecem: cartaz 1600x741, Story 941x1672, Feed 1254x1254 e encarte 1055x1491. A publicação do projeto Lovable ainda não foi realizada.
